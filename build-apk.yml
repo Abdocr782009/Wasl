@@ -1,0 +1,33 @@
+name: Build APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Build debug APK
+        run: |
+          # Works whether the project is at the repo root or uploaded as Wasl.zip
+          if [ -f Wasl.zip ]; then unzip -q -o Wasl.zip; fi
+          if [ -d Wasl ]; then cd Wasl; fi
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cp app/build/outputs/apk/debug/*.apk "$GITHUB_WORKSPACE/out/Wasl.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Wasl-APK
+          path: out/Wasl.apk
